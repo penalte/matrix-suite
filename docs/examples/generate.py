@@ -33,7 +33,7 @@ OUT = ROOT / "docs" / "examples"
 DOCKERFILE = (ROOT / "images" / "matrix-suite" / "Dockerfile").read_text()
 RTC_DOCKERFILE = (ROOT / "images" / "matrix-rtc" / "Dockerfile").read_text()
 SYNAPSE = re.search(r"/synapse:v([0-9]+\.[0-9]+\.[0-9]+)@", DOCKERFILE)[1]
-MAS = re.search(r"/matrix-authentication-service:([0-9]+\.[0-9]+\.[0-9]+)@", DOCKERFILE)[1]
+MAS = re.search(r"/matrix-authentication-service:([0-9]+\.[0-9]+\.[0-9]+(?:-penalte\.[0-9]+)?)@", DOCKERFILE)[1]
 ELEMENT_WEB = re.search(r"/element-web:v([0-9]+\.[0-9]+\.[0-9]+)@", DOCKERFILE)[1]
 ELEMENT_ADMIN = re.search(r"/element-admin/tar\.gz/refs/tags/v([0-9]+\.[0-9]+\.[0-9]+) ", DOCKERFILE)[1]
 POSTGRES = re.search(r" postgresql-([0-9]+) ", DOCKERFILE)[1]
@@ -41,7 +41,8 @@ LIVEKIT = re.search(r"/livekit-server:v([0-9]+\.[0-9]+\.[0-9]+)@", RTC_DOCKERFIL
 LK_JWT = re.search(r"/lk-jwt-service/tar\.gz/refs/tags/v([0-9]+\.[0-9]+\.[0-9]+) ", RTC_DOCKERFILE)[1]
 SUITE_IMAGE = os.getenv("MATRIX_SUITE_IMAGE", "matrix-suite:local")
 SYNAPSE_RAW = f"https://raw.githubusercontent.com/element-hq/synapse/v{SYNAPSE}"
-MAS_RAW = f"https://raw.githubusercontent.com/element-hq/matrix-authentication-service/v{MAS}"
+MAS_RAW = (f"https://raw.githubusercontent.com/penalte/matrix-authentication-service/{MAS}"
+           if "-penalte." in MAS else f"https://raw.githubusercontent.com/element-hq/matrix-authentication-service/v{MAS}")
 SYNAPSE_DOCS = (
     f"https://element-hq.github.io/synapse/v{SYNAPSE.rsplit('.', 1)[0]}"
     "/usage/configuration/config_documentation.html"
@@ -339,6 +340,8 @@ MAS_NOTES = {
     "branding.policy_uri": "Link to your privacy policy.",
     "branding.tos_uri": "Link to your terms of service; people accept them on sign-up.",
     "branding.imprint": "Legal text at the bottom of pages.",
+    "account.reauthentication_provider": "Require fresh OIDC sign-in for OAuth and compatibility SSO approvals. "
+                                          "MATRIX_OIDC_FORCE_REAUTH=true sets this to the generated provider ID.",
     "account.email_change_allowed": "Let people change their email address.",
     "account.displayname_change_allowed": "Let people change their display name.",
     "account.password_registration_enabled": "Let people sign up with a password. Needs password "
@@ -503,7 +506,10 @@ class MasSchema:
             for name, child in items["properties"].items():
                 self.render(f"{path}.{name}", name, child, depth + 2, lines)
         else:
-            value, known = self.value(node, inherited if inherited is not None else GENERATED.get(path))
+            if path == "account.reauthentication_provider":
+                value, known = PROVIDER_ID, False
+            else:
+                value, known = self.value(node, inherited if inherited is not None else GENERATED.get(path))
             lines.append(f"#{pad}{key}: {flow(value)}" + ("" if known else "  ## placeholder"))
 
 

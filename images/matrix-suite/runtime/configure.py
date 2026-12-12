@@ -14,6 +14,8 @@ import secrets
 import subprocess
 import sys
 
+import yaml
+
 from environment import origin, proxy_trust, require_separate_hosts, server_name, turn_server, warn
 from settings import (
     CONFIG, apply_config_owner, editable_directory, prepare_config, prepare_secrets,
@@ -273,14 +275,50 @@ def main():
             },
         }]}
 
+    force_reauth = os.getenv("MATRIX_OIDC_FORCE_REAUTH", "false").strip().lower()
+    if force_reauth not in ("true", "false"):
+        raise SystemExit("MATRIX_OIDC_FORCE_REAUTH must be true or false")
+    logout = os.getenv("MATRIX_OIDC_BACKCHANNEL_LOGOUT", "do_nothing").strip()
+    if logout not in ("do_nothing", "logout_browser_only", "logout_all"):
+        raise SystemExit("Invalid MATRIX_OIDC_BACKCHANNEL_LOGOUT policy")
+    if force_reauth == "true" or logout != "do_nothing":
+        if not issuer:
+            raise SystemExit("OIDC session policies require MATRIX_OIDC_ISSUER")
+        if force_reauth == "true":
+            mas["account"] = {"reauthentication_provider": PROVIDER_ID}
+        if logout != "do_nothing":
+            mas["upstream_oauth2"]["providers"][0]["on_backchannel_logout"] = logout
+
     synapse = resolve("synapse.yaml", synapse)
     mas = resolve("mas.yaml", mas)
+    if force_reauth == "true" or logout != "do_nothing":
+        providers = mas.get("upstream_oauth2", {}).get("providers", [])
+        provider = next((p for p in providers if p.get("id") == PROVIDER_ID and p.get("enabled", True)), None)
+        if not provider:
+            raise SystemExit("OIDC session policies require the generated provider to be enabled")
+        if force_reauth == "true" and mas.get("account", {}).get("reauthentication_provider") != PROVIDER_ID:
+            raise SystemExit("mas.yaml conflicts with MATRIX_OIDC_FORCE_REAUTH")
+        if logout != "do_nothing" and provider.get("on_backchannel_logout") != logout:
+            raise SystemExit("mas.yaml conflicts with MATRIX_OIDC_BACKCHANNEL_LOGOUT")
     if not mas.get("passwords", {}).get("enabled", True) and not mas.get("upstream_oauth2", {}).get("providers"):
         raise SystemExit("mas.yaml turns off password sign-in and no OIDC provider is set, so nobody could sign in")
     if synapse.get("server_name") != name or mas.get("matrix", {}).get("homeserver") != name:
         raise SystemExit("Synapse and MAS must use the initialized MATRIX_SERVER_NAME")
     runtime_config("synapse.json", synapse, "matrix-synapse")
     runtime_config("mas.json", mas, "matrix-mas")
+    if expected := mas.get("account", {}).get("reauthentication_provider"):
+        # Older binaries may silently discard unknown settings. Never log the
+        # configuration dump, which includes the provider's client secret.
+        result = subprocess.run(
+            ["mas-cli", "config", "dump", "--config", str(RUNTIME / "mas.json")],
+            capture_output=True, check=False,
+        )
+        try:
+            effective = yaml.safe_load(result.stdout) if result.returncode == 0 else {}
+        except yaml.YAMLError:
+            raise SystemExit("Unable to read the effective MAS configuration") from None
+        if effective.get("account", {}).get("reauthentication_provider") != expected:
+            raise SystemExit("MAS did not accept account.reauthentication_provider. Check the image and configuration.")
     element = resolve("element-web.yaml", {"default_server_config": {"m.homeserver": {
         "base_url": public.url, "server_name": name,
     }}, "disable_custom_urls": True, "disable_guests": True, **branding_defaults()})

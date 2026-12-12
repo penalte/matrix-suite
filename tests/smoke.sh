@@ -139,6 +139,21 @@ docker run --rm "${oidc_options[@]}" -e MATRIX_OIDC_CLIENT_SECRET=smoke-oidc-sec
     "install -d /data/config && printf '%s\n' \"\$MAS_OVERRIDE\" > /data/config/mas.yaml &&
     $configure_only >/dev/null 2>&1 && $check_mas confirm suggest"
 
+# Verify the installed MAS understands the policy and the provider merge keeps its ID.
+strict_check='import json
+config = json.load(open("/run/matrix-suite/mas.json"))
+provider, = config["upstream_oauth2"]["providers"]
+assert config["account"]["reauthentication_provider"] == provider["id"]
+assert provider["on_backchannel_logout"] == "logout_browser_only"'
+docker run --rm "${oidc_options[@]}" -e MATRIX_OIDC_CLIENT_SECRET=smoke-oidc-secret \
+    -e MATRIX_OIDC_FORCE_REAUTH=true -e MATRIX_OIDC_BACKCHANNEL_LOGOUT=logout_browser_only \
+    -e "PROVIDER_CHECK=$strict_check" --entrypoint sh "$suite_image" -c "$configure_only && $check_mas"
+if docker run --rm "${oidc_options[@]}" -e MATRIX_OIDC_CLIENT_SECRET=smoke-oidc-secret \
+    -e MATRIX_OIDC_FORCE_REAUTH=invalid --entrypoint sh "$suite_image" -c "$configure_only"; then
+    echo "matrix-suite accepted an invalid reauthentication policy" >&2
+    exit 1
+fi
+
 # Turning off password sign-in without a provider would leave no way in.
 if locked=$(docker run --rm -e MATRIX_SERVER_NAME=localhost -e "MATRIX_PUBLIC_URL=$suite_origin" \
     --entrypoint sh "$suite_image" -c \

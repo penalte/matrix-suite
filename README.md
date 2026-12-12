@@ -103,7 +103,7 @@ The [deployment guide](docs/deployment.md) walks through each step, including re
 | Component | Version | Image | Role |
 |---|---|---|---|
 | [Synapse](https://github.com/element-hq/synapse) | 1.167.0 | matrix-suite | Matrix homeserver |
-| [Matrix Authentication Service](https://github.com/element-hq/matrix-authentication-service) | 1.31.0 | matrix-suite | Sign-in, with optional Pocket ID or another OIDC provider |
+| [Matrix Authentication Service](https://github.com/penalte/matrix-authentication-service/tree/1.31.0-penalte.1) | 1.31.0-penalte.1 | matrix-suite | Sign-in with optional [fresh upstream authentication](docs/configuration.md#pocket-id-and-other-openid-connect-providers) |
 | [Element Web](https://github.com/element-hq/element-web) | 1.12.36 | matrix-suite | Browser client at `/` |
 | [Element Admin](https://github.com/element-hq/element-admin) | 0.1.21 | matrix-suite | Administration at `/admin/` |
 | [PostgreSQL](https://www.postgresql.org/) | 17 | matrix-suite | Separate Synapse and MAS databases |

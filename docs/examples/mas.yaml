@@ -1,4 +1,4 @@
-## MAS 1.31.0 settings for matrix-suite's config/mas.yaml.
+## MAS 1.31.0-penalte.1 settings for matrix-suite's config/mas.yaml.
 ##
 ## Every line starts with #. To use a setting, remove the first # from its line and from
 ## the lines of the sections it sits in, then restart matrix-suite. Lines that start with ##
@@ -32,6 +32,9 @@
 ## What people can change about their own account, and password sign-up and recovery.
 ## https://element-hq.github.io/matrix-authentication-service/reference/configuration.html#account
 #account:
+#  ## Require fresh OIDC sign-in for OAuth and compatibility SSO approvals.
+#  ## MATRIX_OIDC_FORCE_REAUTH=true sets this to the generated provider ID.
+#  reauthentication_provider: 01KF5QNHKZBS6DVJN4WQMX68AG  ## placeholder
 #  ## Let people change their email address.
 #  email_change_allowed: true
 #  ## Let people change their display name.

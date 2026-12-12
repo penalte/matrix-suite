@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here. Both images share one version number. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- Optional fresh upstream sign-in for OAuth and compatibility SSO approvals through [PENALTE MAS](https://github.com/penalte/matrix-authentication-service). Set `MATRIX_OIDC_FORCE_REAUTH=true` to enable it.
+- Configure signed provider logout notifications with `MATRIX_OIDC_BACKCHANNEL_LOGOUT`. Both changes preserve the default sign-in behavior. See [OIDC configuration](docs/configuration.md#pocket-id-and-other-openid-connect-providers).
+
 ## 0.2.4 - 2026-12-12
 
 ### Fixed

@@ -20,6 +20,8 @@ Both images take their deployment settings from environment variables and keep e
 | `MATRIX_OIDC_CLIENT_ID` | With OIDC | Client ID at the provider. |
 | `MATRIX_OIDC_CLIENT_SECRET` | With OIDC, unless `/data/secrets/oidc` exists | Client secret at the provider. Takes precedence over `/data/secrets/oidc`. Only MAS receives it: the services do not inherit the variable. |
 | `MATRIX_OIDC_NAME` | No | Name on the sign-in button. Defaults to `Pocket ID`. |
+| `MATRIX_OIDC_FORCE_REAUTH` | No | Set to `true` to require a fresh upstream transaction for each OAuth or compatibility SSO approval. Defaults to `false`. Requires the PENALTE MAS build. |
+| `MATRIX_OIDC_BACKCHANNEL_LOGOUT` | No | How MAS handles signed provider logout notifications. Choose `do_nothing` (default), `logout_browser_only`, or `logout_all`. |
 | `PGCTLTIMEOUT` | No | Seconds PostgreSQL may take to finish crash recovery at startup. Defaults to `600`. |
 
 ### matrix-rtc
@@ -130,6 +132,21 @@ docker exec -it matrix-suite mas-cli manage register-user --config /run/matrix-s
 
 1. In the provider, create a confidential client with the callback `https://chat.example.org/auth/upstream/callback/01KF5QNHKZBS6DVJN4WQMX68AG`, using your public URL. It needs the `openid`, `profile` and `email` scopes.
 2. Set `MATRIX_OIDC_ISSUER` to the provider's exact issuer URL, and `MATRIX_OIDC_CLIENT_ID` and `MATRIX_OIDC_CLIENT_SECRET` to the client's ID and secret. Then restart.
+
+For shared computers, enable mandatory reauthentication on the Pocket ID
+client and set `MATRIX_OIDC_FORCE_REAUTH=true`. MAS requests `prompt=login`.
+Pocket ID controls whether it asks for a passkey. This policy covers OAuth
+consent and compatibility SSO. It leaves device codes, direct password login
+and existing sessions unchanged. Use a single upstream provider and disable
+password login if you need provider-only access. A second login in another
+tab supersedes the first. Complete approval within ten minutes.
+
+To end matching MAS browser sessions when Pocket ID signs out, configure
+`https://chat.example.org/auth/upstream/backchannel-logout/01KF5QNHKZBS6DVJN4WQMX68AG`
+as the client's back-channel logout URL, substituting your public host.
+Set `MATRIX_OIDC_BACKCHANNEL_LOGOUT=logout_browser_only`. The `logout_all`
+policy also ends associated client sessions. Test an actual sign-out and
+confirm the MAS log reports a matching browser session before relying on it.
 
 The variable is the simplest way to supply the secret, but Docker keeps it in the container's settings, and Unraid in the saved template on the flash drive. To keep it only in the data directory, leave `MATRIX_OIDC_CLIENT_SECRET` empty and put the secret in `/data/secrets/oidc` as root.
 

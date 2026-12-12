@@ -3,7 +3,7 @@
 # and PostgreSQL. Build from the repository root:
 #   docker build -f images/matrix-suite/Dockerfile -t matrix-suite:local .
 
-FROM oci.element.io/matrix-authentication-service:1.31.0@sha256:6010a05083a0a05458acbd534a55d040e73a3ea181a2c2f0b1c1abc7a2c37469 AS mas
+FROM ghcr.io/penalte/matrix-authentication-service:1.31.0-penalte.1@sha256:0769ec4cc44e8a277a133ac1ff55737256a9c15c725d97c64e73ea45c1429780 AS mas
 FROM oci.element.io/element-web:v1.12.36@sha256:8812792403c7b9f94c0cd433bd2eb8dd9f1eb8a7908261aece71c1d5e2540561 AS web
 
 FROM ghcr.io/pnpm/pnpm:12@sha256:c1e1c5314d3d41c540c138073b33094f482ebbff3e8b6f80e3ad62157664377c AS pnpm
